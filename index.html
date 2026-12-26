@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scene Prompter</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:700px;margin:auto;padding:16px;background:#111;color:#eee}
+textarea,input,button{font:inherit;box-sizing:border-box;border-radius:8px;border:1px solid #444;background:#1c1c1c;color:#eee;padding:10px}
+textarea,input{width:100%;margin:4px 0 12px}
+button{cursor:pointer;margin:0 6px 6px 0}
+.card{border:1px solid #333;border-radius:8px;padding:12px;margin:12px 0}
+</style>
+</head>
+<body>
+<h1>Scene Prompter</h1>
+<p>Turns each paragraph of your script into one image prompt.</p>
+<label for="script">Script (leave a blank line between paragraphs)</label>
+<textarea id="script" rows="10"></textarea>
+<label for="style">Visual style</label>
+<input id="style" value="cinematic documentary still, moody low-key lighting, muted colours, 35mm film grain, 16:9, no text">
+<button id="make">Make prompts</button>
+<button id="all" hidden>Copy all</button>
+<div id="out" aria-live="polite"></div>
+<script>
+const $ = id => document.getElementById(id);
+let prompts = [];
+
+function copy(text, button) {
+  const label = button.textContent;
+  navigator.clipboard.writeText(text)
+    .then(() => button.textContent = 'Copied')
+    .catch(() => button.textContent = 'Select the text and copy')
+    .finally(() => setTimeout(() => button.textContent = label, 1500));
+}
+
+$('make').onclick = () => {
+  const style = $('style').value.trim();
+  prompts = $('script').value
+    .split(/\n\s*\n/)
+    .map(p => p.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+    .map(p => `Create one image that captures this scene: "${p}" Style: ${style}`);
+
+  $('out').replaceChildren(...prompts.map((text, i) => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const heading = document.createElement('h3');
+    heading.textContent = `Scene ${i + 1}`;
+    const body = document.createElement('p');
+    body.textContent = text;
+    const button = document.createElement('button');
+    button.textContent = 'Copy';
+    button.onclick = () => copy(text, button);
+    card.append(heading, body, button);
+    return card;
+  }));
+  $('all').hidden = !prompts.length;
+};
+
+$('all').onclick = () => copy(prompts.join('\n\n'), $('all'));
+</script>
+</body>
+</html>
